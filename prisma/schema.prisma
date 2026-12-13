@@ -30,3 +30,27 @@ model Expense {
 
   @@index([spentOn])
 }
+
+/// The ideal monthly amount for a spending category.
+model BudgetTarget {
+  category     String   @id
+  monthlyCents Int
+  updatedAt    DateTime @updatedAt
+}
+
+/// A deal shown in the discount finder and the sponsored slot.
+model Offer {
+  id        String    @id @default(cuid())
+  title     String
+  merchant  String
+  category  String
+  discount  String
+  code      String?
+  url       String?
+  featured  Boolean   @default(false)
+  isSample  Boolean   @default(false)
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([category])
+}

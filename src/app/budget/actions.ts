@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { expenseInput } from "@/lib/budget";
+import { CATEGORIES, expenseInput } from "@/lib/budget";
 
 export type ExpenseFormState = {
   ok: boolean;
@@ -37,6 +37,43 @@ export async function addExpense(
 
   refresh();
   return { ok: true };
+}
+
+export type BudgetFormState = { ok: boolean; message?: string };
+
+export async function saveBudgetTargets(
+  _prev: BudgetFormState,
+  formData: FormData,
+): Promise<BudgetFormState> {
+  const updates: { category: string; cents: number | null }[] = [];
+
+  for (const category of CATEGORIES) {
+    const raw = String(formData.get(`target:${category}`) ?? "").trim();
+    if (raw === "") {
+      updates.push({ category, cents: null });
+      continue;
+    }
+    const value = Number(raw);
+    if (!Number.isFinite(value) || value < 0 || value > 10_000_000) {
+      return { ok: false, message: `Check the amount for ${category}.` };
+    }
+    updates.push({ category, cents: value === 0 ? null : Math.round(value * 100) });
+  }
+
+  await db.$transaction(
+    updates.map(({ category, cents }) =>
+      cents === null
+        ? db.budgetTarget.deleteMany({ where: { category } })
+        : db.budgetTarget.upsert({
+            where: { category },
+            create: { category, monthlyCents: cents },
+            update: { monthlyCents: cents },
+          }),
+    ),
+  );
+
+  refresh();
+  return { ok: true, message: "Ideal budget saved." };
 }
 
 export async function deleteExpense(id: string) {

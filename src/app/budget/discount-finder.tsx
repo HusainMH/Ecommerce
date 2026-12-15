@@ -42,9 +42,9 @@ export function DiscountFinder({
   const anySample = offers.some((o) => o.isSample);
 
   return (
-    <section aria-label="Discount finder" className="rounded-2xl border border-zinc-200 bg-white/80 p-4 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/70">
-      <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Discount finder</h3>
-      <p className="mb-3 text-xs text-zinc-500">
+    <section aria-label="Discount finder" className="rounded-2xl border border-stone-200 bg-white/80 p-4 backdrop-blur dark:border-stone-800 dark:bg-stone-900/70">
+      <h3 className="font-serif text-base font-semibold text-stone-900 dark:text-stone-100">Discount finder</h3>
+      <p className="mb-3 text-xs text-stone-500">
         {hasSuggestions
           ? `Deals where your money goes most: ${suggestedCategories.slice(0, 3).join(", ")}.`
           : "Search deals by shop, category or keyword."}
@@ -59,7 +59,7 @@ export function DiscountFinder({
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search deals, e.g. groceries, 20%…"
-        className="mb-3 w-full rounded-lg border border-zinc-300 bg-white/90 px-3 py-2 text-sm text-zinc-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 dark:border-zinc-700 dark:bg-zinc-900/90 dark:text-zinc-100 dark:focus:ring-emerald-900"
+        className="mb-3 w-full rounded-lg border border-stone-300 bg-white/90 px-3 py-2 text-sm text-stone-900 outline-none focus:border-caramel-500 focus:ring-2 focus:ring-caramel-200 dark:border-stone-700 dark:bg-stone-900/90 dark:text-stone-100 dark:focus:ring-caramel-900"
       />
 
       <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Filter deals by category">
@@ -71,8 +71,8 @@ export function DiscountFinder({
             aria-pressed={filter === c}
             className={`rounded-full border px-2.5 py-0.5 text-xs transition-colors ${
               filter === c
-                ? "border-emerald-600 bg-emerald-600 text-white"
-                : "border-zinc-300 text-zinc-700 hover:border-emerald-500 dark:border-zinc-700 dark:text-zinc-300"
+                ? "border-caramel-600 bg-caramel-600 text-white"
+                : "border-stone-300 text-stone-700 hover:border-caramel-500 dark:border-stone-700 dark:text-stone-300"
             }`}
           >
             {c}
@@ -80,18 +80,18 @@ export function DiscountFinder({
         ))}
       </div>
 
-      <p className="mb-2 text-xs text-zinc-500" aria-live="polite">
+      <p className="mb-2 text-xs text-stone-500" aria-live="polite">
         {results.length} {results.length === 1 ? "deal" : "deals"} found
       </p>
       <div className="max-h-[28rem] space-y-2 overflow-y-auto pr-1">
         {results.length ? (
           results.map((o) => <OfferCard key={o.id} offer={o} />)
         ) : (
-          <p className="py-6 text-center text-sm text-zinc-500">No deals match. Try another word or category.</p>
+          <p className="py-6 text-center text-sm text-stone-500">No deals match. Try another word or category.</p>
         )}
       </div>
       {anySample && (
-        <p className="mt-3 text-[11px] text-zinc-400">
+        <p className="mt-3 text-[11px] text-stone-400">
           Showing sample offers from made-up shops. Connect a real deals feed to replace them.
         </p>
       )}

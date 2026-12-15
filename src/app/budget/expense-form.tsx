@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { CATEGORIES } from "@/lib/budget";
 import { addExpense, type ExpenseFormState } from "./actions";
+import { ReceiptField } from "./receipt-field";
 
 const initialState: ExpenseFormState = { ok: false };
 
 const field =
-  "w-full rounded-lg border border-zinc-300 bg-white/90 px-3 py-2 text-sm text-zinc-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 dark:border-zinc-700 dark:bg-zinc-900/90 dark:text-zinc-100 dark:focus:ring-emerald-900";
+  "w-full rounded-lg border border-stone-300 bg-white/90 px-3 py-2 text-sm text-stone-900 outline-none focus:border-caramel-500 focus:ring-2 focus:ring-caramel-200 dark:border-stone-700 dark:bg-stone-900/90 dark:text-stone-100 dark:focus:ring-caramel-900";
 
 function FieldError({ messages }: { messages?: string[] }) {
   if (!messages?.length) return null;
@@ -16,11 +17,12 @@ function FieldError({ messages }: { messages?: string[] }) {
 
 export function ExpenseForm({ defaultDate }: { defaultDate: string }) {
   const [state, formAction, pending] = useActionState(addExpense, initialState);
+  const [uploading, setUploading] = useState(false);
 
   return (
     <form action={formAction} className="grid gap-3 sm:grid-cols-3 sm:items-start">
       <div>
-        <label htmlFor="amount" className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
+        <label htmlFor="amount" className="mb-1 block text-xs font-medium text-stone-600 dark:text-stone-400">
           Amount
         </label>
         <input
@@ -37,7 +39,7 @@ export function ExpenseForm({ defaultDate }: { defaultDate: string }) {
         <FieldError messages={state.errors?.amount} />
       </div>
       <div>
-        <label htmlFor="category" className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
+        <label htmlFor="category" className="mb-1 block text-xs font-medium text-stone-600 dark:text-stone-400">
           Category
         </label>
         <select id="category" name="category" required defaultValue="" className={field}>
@@ -53,24 +55,29 @@ export function ExpenseForm({ defaultDate }: { defaultDate: string }) {
         <FieldError messages={state.errors?.category} />
       </div>
       <div>
-        <label htmlFor="spentOn" className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
+        <label htmlFor="spentOn" className="mb-1 block text-xs font-medium text-stone-600 dark:text-stone-400">
           Date
         </label>
         <input id="spentOn" name="spentOn" type="date" required defaultValue={defaultDate} className={field} />
         <FieldError messages={state.errors?.spentOn} />
       </div>
       <div className="sm:col-span-2">
-        <label htmlFor="note" className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
+        <label htmlFor="note" className="mb-1 block text-xs font-medium text-stone-600 dark:text-stone-400">
           What was it for?
         </label>
         <input id="note" name="note" type="text" maxLength={200} placeholder="e.g. Weekly groceries" className={field} />
         <FieldError messages={state.errors?.note} />
       </div>
-      <div className="sm:pt-5">
+      <div>
+        {/* A new key after each saved expense clears the picked photo. */}
+        <ReceiptField key={state.savedAt ?? 0} onBusyChange={setUploading} />
+        <FieldError messages={state.errors?.receipt} />
+      </div>
+      <div className="sm:col-start-3">
         <button
           type="submit"
-          disabled={pending}
-          className="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+          disabled={pending || uploading}
+          className="w-full rounded-lg bg-caramel-600 px-4 py-2 text-sm font-semibold text-white hover:bg-caramel-700 disabled:opacity-50"
         >
           {pending ? "Adding…" : "Add expense"}
         </button>

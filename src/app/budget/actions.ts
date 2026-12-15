@@ -4,10 +4,12 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { CATEGORIES, expenseInput } from "@/lib/budget";
+import { receiptUrlPrefix } from "@/lib/receipts";
 
 export type ExpenseFormState = {
   ok: boolean;
-  errors?: Partial<Record<"amount" | "category" | "note" | "spentOn", string[]>>;
+  savedAt?: number;
+  errors?: Partial<Record<"amount" | "category" | "note" | "spentOn" | "receipt", string[]>>;
 };
 
 export async function addExpense(
@@ -25,18 +27,27 @@ export async function addExpense(
     return { ok: false, errors: z.flattenError(parsed.error).fieldErrors };
   }
 
+  // Optional receipt: must be a link into our own public receipts bucket.
+  const receiptRaw = String(formData.get("receiptUrl") ?? "").trim();
+  const prefix = receiptUrlPrefix();
+  const validReceipt = receiptRaw.startsWith(prefix) && /^[\w.-]+$/.test(receiptRaw.slice(prefix.length));
+  if (receiptRaw && !validReceipt) {
+    return { ok: false, errors: { receipt: ["That receipt link isn't valid. Please upload the photo again."] } };
+  }
+
   const { amount, category, note, spentOn } = parsed.data;
   await db.expense.create({
     data: {
       amountCents: Math.round(amount * 100),
       category,
       note,
+      receiptUrl: receiptRaw || null,
       spentOn: new Date(`${spentOn}T00:00:00.000Z`),
     },
   });
 
   refresh();
-  return { ok: true };
+  return { ok: true, savedAt: Date.now() };
 }
 
 export type BudgetFormState = { ok: boolean; message?: string };

@@ -1,9 +1,11 @@
 @import "tailwindcss";
 
+/* Theme drawn from the travel and fashion photos:
+   cream walls, kraft-paper cup, caramel trousers, espresso leather. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --bar: #257de0;
+  --background: #f4efe7;
+  --foreground: #2b211b;
+  --bar: #a5571e;
   --good: #0aac23;
   --critical: #dc3c3d;
 }
@@ -13,18 +15,33 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-fraunces);
+}
+
+@theme {
+  --color-caramel-50: #faf5ef;
+  --color-caramel-100: #f2e6d6;
+  --color-caramel-200: #e4ccae;
+  --color-caramel-300: #d3ad82;
+  --color-caramel-400: #bf8b58;
+  --color-caramel-500: #a8713f;
+  --color-caramel-600: #9a6235;
+  --color-caramel-700: #7e4f2b;
+  --color-caramel-800: #643f24;
+  --color-caramel-900: #4e321d;
+  --color-caramel-950: #2e1d10;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --bar: #338ced;
+    --background: #1a1411;
+    --foreground: #f1e9df;
+    --bar: #c96d2a;
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
 }

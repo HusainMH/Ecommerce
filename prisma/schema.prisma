@@ -6,7 +6,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
 }
 
 model Product {
@@ -25,6 +25,8 @@ model Expense {
   amountCents Int
   category    String
   note        String?
+  /// Public link to an optional receipt photo in the Supabase "receipts" bucket.
+  receiptUrl  String?
   spentOn     DateTime
   createdAt   DateTime @default(now())
 
@@ -36,6 +38,20 @@ model BudgetTarget {
   category     String   @id
   monthlyCents Int
   updatedAt    DateTime @updatedAt
+}
+
+/// An uploaded image or video ad shown in the sponsored slideshow.
+model Ad {
+  id        String   @id @default(cuid())
+  title     String
+  mediaUrl  String
+  mediaType String // "image" or "video"
+  linkUrl   String?
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([active, sortOrder])
 }
 
 /// A deal shown in the discount finder and the sponsored slot.

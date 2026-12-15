@@ -1,13 +1,10 @@
 import "server-only";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
+import { databaseUrl } from "./database-url";
 
 const createClient = () =>
-  new PrismaClient({
-    adapter: new PrismaBetterSqlite3({
-      url: process.env.DATABASE_URL ?? "file:./dev.db",
-    }),
-  });
+  new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl() }) });
 
 // Reuse one client across hot reloads in development.
 const globalForPrisma = globalThis as unknown as {

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { io } from "next/cache";
+import Image from "next/image";
+import type { AdView } from "@/lib/ads";
 import { db } from "@/lib/db";
 import {
   CATEGORIES,
@@ -22,7 +24,7 @@ import type { OfferView } from "./offer-card";
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
 const card =
-  "rounded-2xl border border-zinc-200 bg-white/80 p-4 shadow-sm backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/70";
+  "rounded-2xl border border-stone-200 bg-white/80 p-4 shadow-sm backdrop-blur dark:border-stone-800 dark:bg-stone-900/70";
 
 function todayIso() {
   const now = new Date();
@@ -38,7 +40,7 @@ export async function BudgetContent({ searchParams }: { searchParams: SearchPara
   const isCurrentMonth = year === current.year && month === current.month;
   const { start, end } = monthRange(year, month);
 
-  const [expenses, targetRows, offerRows] = await Promise.all([
+  const [expenses, targetRows, offerRows, adRows] = await Promise.all([
     db.expense.findMany({
       where: { spentOn: { gte: start, lt: end } },
       orderBy: [{ spentOn: "desc" }, { createdAt: "desc" }],
@@ -48,7 +50,19 @@ export async function BudgetContent({ searchParams }: { searchParams: SearchPara
       where: { OR: [{ expiresAt: null }, { expiresAt: { gte: now } }] },
       orderBy: { createdAt: "asc" },
     }),
+    db.ad.findMany({
+      where: { active: true },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    }),
   ]);
+
+  const ads: AdView[] = adRows.map((a) => ({
+    id: a.id,
+    title: a.title,
+    mediaUrl: a.mediaUrl,
+    mediaType: a.mediaType === "video" ? "video" : "image",
+    linkUrl: a.linkUrl,
+  }));
 
   const targets = Object.fromEntries(targetRows.map((t) => [t.category, t.monthlyCents]));
   const idealTotal = targetRows.reduce((sum, t) => sum + t.monthlyCents, 0);
@@ -102,17 +116,17 @@ export async function BudgetContent({ searchParams }: { searchParams: SearchPara
         <nav className={`${card} flex items-center justify-between py-2`}>
           <Link
             href={`/budget?month=${shiftMonth(year, month, -1)}`}
-            className="rounded-lg px-3 py-1.5 text-sm text-zinc-600 hover:bg-zinc-500/10 dark:text-zinc-400"
+            className="rounded-lg px-3 py-1.5 text-sm text-stone-600 hover:bg-stone-500/10 dark:text-stone-400"
           >
             ← Previous
           </Link>
-          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{monthLabel(year, month)}</h2>
+          <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100">{monthLabel(year, month)}</h2>
           {isCurrentMonth ? (
             <span className="w-[5.5rem]" />
           ) : (
             <Link
               href={`/budget?month=${shiftMonth(year, month, 1)}`}
-              className="rounded-lg px-3 py-1.5 text-sm text-zinc-600 hover:bg-zinc-500/10 dark:text-zinc-400"
+              className="rounded-lg px-3 py-1.5 text-sm text-stone-600 hover:bg-stone-500/10 dark:text-stone-400"
             >
               Next →
             </Link>
@@ -121,28 +135,28 @@ export async function BudgetContent({ searchParams }: { searchParams: SearchPara
 
         <section className="grid gap-4 sm:grid-cols-3">
           <div className={card}>
-            <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Spent</p>
-            <p className="mt-1 text-3xl font-bold tabular-nums text-zinc-900 dark:text-zinc-100">{formatMoney(total)}</p>
-            <p className="text-sm text-zinc-500">
+            <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Spent</p>
+            <p className="mt-1 text-3xl font-bold tabular-nums text-stone-900 dark:text-stone-100">{formatMoney(total)}</p>
+            <p className="text-sm text-stone-500">
               {expenses.length} {expenses.length === 1 ? "expense" : "expenses"}
               {top ? ` · most on ${top.category}` : ""}
             </p>
           </div>
           <div className={card}>
-            <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Ideal budget</p>
-            <p className="mt-1 text-3xl font-bold tabular-nums text-zinc-900 dark:text-zinc-100">
+            <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Ideal budget</p>
+            <p className="mt-1 text-3xl font-bold tabular-nums text-stone-900 dark:text-stone-100">
               {idealTotal > 0 ? formatMoney(idealTotal) : "—"}
             </p>
-            <p className="text-sm text-zinc-500">{idealTotal > 0 ? "per month" : "Set it below"}</p>
+            <p className="text-sm text-stone-500">{idealTotal > 0 ? "per month" : "Set it below"}</p>
           </div>
           <div className={card}>
-            <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+            <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">
               {idealTotal === 0 ? "Left to spend" : remaining >= 0 ? "Left to spend" : "Over budget"}
             </p>
             {idealTotal === 0 ? (
-              <p className="mt-1 text-3xl font-bold text-zinc-400">—</p>
+              <p className="mt-1 text-3xl font-bold text-stone-400">—</p>
             ) : (
-              <p className="mt-1 flex items-center gap-2 text-3xl font-bold tabular-nums text-zinc-900 dark:text-zinc-100">
+              <p className="mt-1 flex items-center gap-2 text-3xl font-bold tabular-nums text-stone-900 dark:text-stone-100">
                 <span aria-hidden className={`text-2xl ${remaining >= 0 ? "text-[var(--good)]" : "text-[var(--critical)]"}`}>
                   {remaining >= 0 ? "✓" : "▲"}
                 </span>
@@ -150,22 +164,22 @@ export async function BudgetContent({ searchParams }: { searchParams: SearchPara
               </p>
             )}
             {idealTotal > 0 && (
-              <p className="text-sm text-zinc-500">{Math.round((total / idealTotal) * 100)}% of your ideal used</p>
+              <p className="text-sm text-stone-500">{Math.round((total / idealTotal) * 100)}% of your ideal used</p>
             )}
           </div>
         </section>
 
         <section className={card}>
-          <h3 className="mb-3 text-sm font-semibold text-zinc-900 dark:text-zinc-100">Add an expense</h3>
+          <h3 className="mb-3 font-serif text-base font-semibold text-stone-900 dark:text-stone-100">Add an expense</h3>
           <ExpenseForm key={defaultDate} defaultDate={defaultDate} />
         </section>
 
         <section className={card}>
-          <h3 className="mb-3 text-sm font-semibold text-zinc-900 dark:text-zinc-100">Spent vs. ideal, by category</h3>
+          <h3 className="mb-3 font-serif text-base font-semibold text-stone-900 dark:text-stone-100">Spent vs. ideal, by category</h3>
           {rows.length ? (
             <CategoryChart rows={rows} total={total} />
           ) : (
-            <p className="text-sm text-zinc-500">
+            <p className="text-sm text-stone-500">
               No spending recorded for {monthLabel(year, month)} yet. Add an expense or set your ideal budget.
             </p>
           )}
@@ -176,11 +190,11 @@ export async function BudgetContent({ searchParams }: { searchParams: SearchPara
         </section>
 
         <section className={card}>
-          <h3 className="mb-3 text-sm font-semibold text-zinc-900 dark:text-zinc-100">All expenses</h3>
+          <h3 className="mb-3 font-serif text-base font-semibold text-stone-900 dark:text-stone-100">All expenses</h3>
           {expenses.length ? (
-            <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800">
+            <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-stone-800">
               <table className="w-full text-sm">
-                <thead className="bg-zinc-50/80 text-left text-xs uppercase tracking-wide text-zinc-500 dark:bg-zinc-900/80">
+                <thead className="bg-stone-50/80 text-left text-xs uppercase tracking-wide text-stone-500 dark:bg-stone-900/80">
                   <tr>
                     <th className="px-4 py-2 font-medium">Date</th>
                     <th className="px-4 py-2 font-medium">Category</th>
@@ -189,19 +203,40 @@ export async function BudgetContent({ searchParams }: { searchParams: SearchPara
                     <th className="px-4 py-2" aria-label="Actions" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tbody className="divide-y divide-stone-200 dark:divide-stone-800">
                   {expenses.map((e) => (
-                    <tr key={e.id} className="text-zinc-800 dark:text-zinc-200">
-                      <td className="whitespace-nowrap px-4 py-2 text-zinc-600 dark:text-zinc-400">{dayLabel(e.spentOn)}</td>
+                    <tr key={e.id} className="text-stone-800 dark:text-stone-200">
+                      <td className="whitespace-nowrap px-4 py-2 text-stone-600 dark:text-stone-400">{dayLabel(e.spentOn)}</td>
                       <td className="whitespace-nowrap px-4 py-2">{e.category}</td>
-                      <td className="px-4 py-2 text-zinc-600 dark:text-zinc-400">{e.note ?? "—"}</td>
+                      <td className="px-4 py-2 text-stone-600 dark:text-stone-400">
+                        <div className="flex items-center gap-2">
+                          {e.receiptUrl && (
+                            <a
+                              href={e.receiptUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Open receipt photo${e.note ? ` for ${e.note}` : ""}`}
+                              className="shrink-0"
+                            >
+                              <Image
+                                src={e.receiptUrl}
+                                alt=""
+                                width={36}
+                                height={36}
+                                className="h-9 w-9 rounded-md object-cover ring-1 ring-stone-300 dark:ring-stone-700"
+                              />
+                            </a>
+                          )}
+                          <span>{e.note ?? "—"}</span>
+                        </div>
+                      </td>
                       <td className="whitespace-nowrap px-4 py-2 text-right tabular-nums">{formatMoney(e.amountCents)}</td>
                       <td className="px-4 py-2 text-right">
                         <form action={deleteExpense.bind(null, e.id)}>
                           <button
                             type="submit"
                             aria-label={`Delete ${e.category} expense of ${formatMoney(e.amountCents)}`}
-                            className="rounded px-2 py-1 text-xs text-zinc-500 hover:bg-zinc-500/10 hover:text-red-600"
+                            className="rounded px-2 py-1 text-xs text-stone-500 hover:bg-stone-500/10 hover:text-red-600"
                           >
                             Delete
                           </button>
@@ -213,13 +248,13 @@ export async function BudgetContent({ searchParams }: { searchParams: SearchPara
               </table>
             </div>
           ) : (
-            <p className="text-sm text-zinc-500">Nothing here yet. Add your first expense above.</p>
+            <p className="text-sm text-stone-500">Nothing here yet. Add your first expense above.</p>
           )}
         </section>
       </div>
 
       <aside className="space-y-6 lg:sticky lg:top-6 lg:self-start">
-        <AdSlot offers={featured} />
+        <AdSlot ads={ads} offers={featured} />
         <DiscountFinder offers={offers} suggestedCategories={suggestedCategories} />
       </aside>
     </div>

@@ -29,13 +29,13 @@ export function OfferCard({ offer, compact = false }: { offer: OfferView; compac
   }
 
   return (
-    <article className="rounded-xl border border-zinc-200 bg-white/90 p-3 dark:border-zinc-800 dark:bg-zinc-900/80">
+    <article className="rounded-xl border border-stone-200 bg-white/90 p-3 dark:border-stone-800 dark:bg-stone-900/80">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-xs text-zinc-500">
+          <p className="truncate text-xs text-stone-500">
             {offer.merchant} · {offer.category}
           </p>
-          <h4 className={`font-semibold text-zinc-900 dark:text-zinc-100 ${compact ? "text-sm" : "text-sm"}`}>
+          <h4 className={`font-semibold text-stone-900 dark:text-stone-100 ${compact ? "text-sm" : "text-sm"}`}>
             {offer.url ? (
               <a href={offer.url} target="_blank" rel="noopener noreferrer sponsored" className="hover:underline">
                 {offer.title}
@@ -45,7 +45,7 @@ export function OfferCard({ offer, compact = false }: { offer: OfferView; compac
             )}
           </h4>
         </div>
-        <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900 dark:bg-amber-400/20 dark:text-amber-200">
+        <span className="shrink-0 rounded-full bg-caramel-100 px-2 py-0.5 text-xs font-bold text-caramel-900 dark:bg-caramel-400/20 dark:text-caramel-200">
           {offer.discount}
         </span>
       </div>
@@ -54,15 +54,15 @@ export function OfferCard({ offer, compact = false }: { offer: OfferView; compac
           <button
             type="button"
             onClick={copy}
-            className="rounded-md border border-dashed border-emerald-500 px-2 py-0.5 font-mono text-xs text-emerald-800 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950"
+            className="rounded-md border border-dashed border-caramel-500 px-2 py-0.5 font-mono text-xs text-caramel-800 hover:bg-caramel-50 dark:text-caramel-300 dark:hover:bg-caramel-950"
             aria-label={`Copy code ${offer.code}`}
           >
             {copied ? "Copied ✓" : offer.code}
           </button>
         )}
-        {offer.expiresOn && <span className="text-xs text-zinc-500">Ends {offer.expiresOn}</span>}
+        {offer.expiresOn && <span className="text-xs text-stone-500">Ends {offer.expiresOn}</span>}
         {offer.isSample && (
-          <span className="ml-auto text-[10px] uppercase tracking-wide text-zinc-400">Sample offer</span>
+          <span className="ml-auto text-[10px] uppercase tracking-wide text-stone-400">Sample offer</span>
         )}
       </div>
     </article>

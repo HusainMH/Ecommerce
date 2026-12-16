@@ -2,18 +2,8 @@ import { z } from "zod";
 
 export const CURRENCY = "USD";
 
-export const CATEGORIES = [
-  "Housing",
-  "Groceries",
-  "Dining out",
-  "Transport",
-  "Utilities",
-  "Health",
-  "Shopping",
-  "Entertainment",
-  "Travel",
-  "Other",
-] as const;
+/** Must match the categories the "categorize" edge function can return. */
+export const CATEGORIES = ["Food", "Transport", "Bills", "Entertainment", "Health", "Shopping", "Other"] as const;
 
 export type Category = (typeof CATEGORIES)[number];
 

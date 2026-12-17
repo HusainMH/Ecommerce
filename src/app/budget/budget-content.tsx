@@ -2,6 +2,7 @@ import Link from "next/link";
 import { io } from "next/cache";
 import Image from "next/image";
 import type { AdView } from "@/lib/ads";
+import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
   CATEGORIES,
@@ -33,6 +34,7 @@ function todayIso() {
 
 export async function BudgetContent({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
+  const user = await requireUser(params.month ? `/budget?month=${params.month}` : "/budget");
   await io();
   const now = new Date();
   const current = { year: now.getFullYear(), month: now.getMonth() + 1 };
@@ -42,10 +44,10 @@ export async function BudgetContent({ searchParams }: { searchParams: SearchPara
 
   const [expenses, targetRows, offerRows, adRows] = await Promise.all([
     db.expense.findMany({
-      where: { spentOn: { gte: start, lt: end } },
+      where: { userId: user.id, spentOn: { gte: start, lt: end } },
       orderBy: [{ spentOn: "desc" }, { createdAt: "desc" }],
     }),
-    db.budgetTarget.findMany(),
+    db.budgetTarget.findMany({ where: { userId: user.id } }),
     db.offer.findMany({
       where: { OR: [{ expiresAt: null }, { expiresAt: { gte: now } }] },
       orderBy: { createdAt: "asc" },

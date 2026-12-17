@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BudgetContent } from "./budget-content";
 import { GreedyFace } from "./greedy-face";
+import { UserMenu } from "./user-menu";
 
 export const metadata: Metadata = {
   title: "Budget Tracker",
@@ -45,6 +46,11 @@ export default function BudgetPage({ searchParams }: PageProps<"/budget">) {
                 <span className="text-xs font-semibold uppercase tracking-[0.2em] text-caramel-700 dark:text-caramel-300">
                   Spend · Save · Travel
                 </span>
+                <div className="ml-auto">
+                  <Suspense fallback={null}>
+                    <UserMenu />
+                  </Suspense>
+                </div>
               </div>
               <div>
                 <h1 className="font-serif text-4xl font-semibold leading-tight tracking-tight text-stone-900 sm:text-5xl dark:text-stone-50">

@@ -22,6 +22,8 @@ model Product {
 
 model Expense {
   id          String   @id @default(cuid())
+  /// Supabase Auth user id (auth.users.id) who owns this expense. Empty only for rows from before sign-in existed.
+  userId      String?  @db.Uuid
   amountCents Int
   category    String
   note        String?
@@ -30,14 +32,18 @@ model Expense {
   spentOn     DateTime
   createdAt   DateTime @default(now())
 
-  @@index([spentOn])
+  @@index([userId, spentOn])
 }
 
-/// The ideal monthly amount for a spending category.
+/// The ideal monthly amount for a spending category, per user.
 model BudgetTarget {
-  category     String   @id
+  /// Supabase Auth user id (auth.users.id) who owns this target.
+  userId       String   @db.Uuid
+  category     String
   monthlyCents Int
   updatedAt    DateTime @updatedAt
+
+  @@id([userId, category])
 }
 
 /// An uploaded image or video ad shown in the sponsored slideshow.

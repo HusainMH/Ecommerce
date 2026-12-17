@@ -1,28 +1,60 @@
 # Database and backend
 
 Budget Tracker runs on **Supabase** (project `budget-tracker`, region eu-west-1).
-The website (Next.js on Vercel) talks to it in three ways:
+The website (Next.js on Vercel) talks to it in four ways:
 
-1. **Postgres** through Prisma, from the server only (tables below).
-2. **Storage** buckets for pictures and videos.
-3. An **Edge Function** that asks an AI model to pick a category.
+1. **Auth**: email and password accounts (sign-in section below).
+2. **Postgres** through Prisma, from the server only (tables below).
+3. **Storage** buckets for pictures and videos.
+4. An **Edge Function** that asks an AI model to pick a category.
+
+## Sign-in (Supabase Auth)
+
+Every budget is private to one account. Pages:
+
+| Page | What it does |
+|---|---|
+| `/login` | Sign in, create an account, or ask for a password-reset email |
+| `/auth/callback` | Where email links land (confirm sign-up, reset password); then sends you on |
+| `/account/password` | Choose a new password after a reset link |
+| `/budget` | Your budget; signed-out visitors are sent to `/login` |
+
+- **Session:** kept in cookies by `@supabase/ssr`. [`src/proxy.ts`](src/proxy.ts) refreshes it on
+  every request and redirects signed-out visitors away from `/budget`.
+- **Every server action checks the user itself** (`requireUser()` in
+  [`src/lib/auth.ts`](src/lib/auth.ts)) and only reads or changes rows with that user's id, so a
+  page redirect is never the only protection.
+- **Supabase settings:** Site URL is the live site; redirect URLs allow the live site and
+  `http://localhost:3000`. "Confirm email" is **off**, because Supabase's built-in email sender
+  only delivers to the project team's addresses (a few per hour). Password-reset emails have the
+  same limit until a real email service (for example Resend) is connected under Auth → SMTP.
 
 ## Tables (Postgres)
 
 Defined in [`prisma/schema.prisma`](prisma/schema.prisma), created by the migrations in
-[`prisma/migrations/`](prisma/migrations). Row Level Security is **on** for every table with no
-policies, so the public Supabase API can't read or change them; only the website's server can.
+[`prisma/migrations/`](prisma/migrations). Row Level Security is **on** for every table. The
+website's server connects as the database owner through Prisma and filters by the signed-in user.
 
 | Table | What it holds | Notes |
 |---|---|---|
-| `Expense` | One spending entry: amount (cents), category, note, date | **`receiptUrl`** (new, optional): public link to a receipt photo. Empty when there's no photo. |
-| `BudgetTarget` | Ideal monthly budget per category | |
+| `Expense` | One spending entry: amount (cents), category, note, date | **`userId`**: the owner's account id (`auth.users.id`). **`receiptUrl`** (optional): public link to a receipt photo. |
+| `BudgetTarget` | Ideal monthly budget per category, per user | Key is (`userId`, `category`), so each user has their own targets. |
 | `Offer` | Deals for the discount finder | Sample data from made-up shops (`isSample = true`) |
 | `Ad` | Sponsored slideshow items: headline, image/video link, hidden click-through link, order, active | |
 | `Product` | Left over from the starter setup | Not used by the pages |
 
 Categories (shared by the form, the database and the AI):
 `Food, Transport, Bills, Entertainment, Health, Shopping, Other`.
+
+**Row Level Security policies** (migration `3_user_ownership`), for the public Supabase API:
+
+- `Expense`: "Users manage their own expenses", for signed-in users, only rows where
+  `userId = auth.uid()`.
+- `BudgetTarget`: "Users manage their own budget targets", same rule.
+- `Offer`, `Ad`, `Product`: no policies, so the public API can't read or change them.
+
+Checked with two accounts: each saw only their own expenses, and a visitor who isn't signed in
+got 0 rows from both tables.
 
 ## Storage buckets
 
@@ -62,9 +94,10 @@ Address: `https://<project-ref>.supabase.co/functions/v1/categorize`
 
 ## What's open for now
 
-- **Anyone can add receipt photos** to the `receipts` bucket (there's no sign-in yet).
-- **Anyone can use the site**: add or delete expenses and edit the ideal budget (no sign-in yet).
-- **Anyone with the publishable key can call `categorize`**. The key is public by design, so this
+- **Anyone can create an account** (no email confirmation for now, see Sign-in above).
+- **Receipt photos are still public**: anyone can upload to the `receipts` bucket, and anyone
+  with a photo's link can see it. Making them private per user is the next step (Phase 2).
+- **Anyone with the publishable key can call `categorize`**, signed in or not. The key is public by design, so this
   could use up the free OpenRouter quota; the function only accepts short descriptions.
 - Ads can only be managed from the owner's computer; the live site only shows them.
 

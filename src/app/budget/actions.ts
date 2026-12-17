@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { CATEGORIES, expenseInput } from "@/lib/budget";
+import { requireUser } from "@/lib/auth";
 import { receiptUrlPrefix } from "@/lib/receipts";
 
 export type ExpenseFormState = {
@@ -16,6 +17,7 @@ export async function addExpense(
   _prev: ExpenseFormState,
   formData: FormData,
 ): Promise<ExpenseFormState> {
+  const user = await requireUser();
   const parsed = expenseInput.safeParse({
     amount: formData.get("amount"),
     category: formData.get("category"),
@@ -38,6 +40,7 @@ export async function addExpense(
   const { amount, category, note, spentOn } = parsed.data;
   await db.expense.create({
     data: {
+      userId: user.id,
       amountCents: Math.round(amount * 100),
       category,
       note,
@@ -56,6 +59,7 @@ export async function saveBudgetTargets(
   _prev: BudgetFormState,
   formData: FormData,
 ): Promise<BudgetFormState> {
+  const user = await requireUser();
   const updates: { category: string; cents: number | null }[] = [];
 
   for (const category of CATEGORIES) {
@@ -74,10 +78,10 @@ export async function saveBudgetTargets(
   await db.$transaction(
     updates.map(({ category, cents }) =>
       cents === null
-        ? db.budgetTarget.deleteMany({ where: { category } })
+        ? db.budgetTarget.deleteMany({ where: { userId: user.id, category } })
         : db.budgetTarget.upsert({
-            where: { category },
-            create: { category, monthlyCents: cents },
+            where: { userId_category: { userId: user.id, category } },
+            create: { userId: user.id, category, monthlyCents: cents },
             update: { monthlyCents: cents },
           }),
     ),
@@ -88,6 +92,8 @@ export async function saveBudgetTargets(
 }
 
 export async function deleteExpense(id: string) {
-  await db.expense.deleteMany({ where: { id } });
+  const user = await requireUser();
+  // Only deletes the expense if it belongs to the signed-in user.
+  await db.expense.deleteMany({ where: { id, userId: user.id } });
   refresh();
 }

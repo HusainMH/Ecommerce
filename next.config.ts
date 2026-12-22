@@ -8,7 +8,6 @@ const nextConfig: NextConfig = {
     // Ad images and receipt photos in Supabase Storage.
     remotePatterns: [
       { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/ads/**" },
-      { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/receipts/**" },
     ],
   },
   turbopack: {

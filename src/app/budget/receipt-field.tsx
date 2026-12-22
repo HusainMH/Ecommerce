@@ -1,27 +1,18 @@
 "use client";
 
-import { createClient } from "@supabase/supabase-js";
 import { useState } from "react";
-import { RECEIPTS_BUCKET, RECEIPT_TYPES, checkReceiptFile } from "@/lib/receipts";
-
-const EXT: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/gif": "gif",
-  "image/avif": "avif",
-  "image/heic": "heic",
-};
+import { createSupabaseBrowser } from "@/lib/supabase/client";
+import { RECEIPTS_BUCKET, RECEIPT_EXT, RECEIPT_TYPES, checkReceiptFile } from "@/lib/receipts";
 
 type Status =
   | { kind: "empty" }
   | { kind: "uploading"; preview: string }
-  | { kind: "attached"; preview: string; url: string }
+  | { kind: "attached"; preview: string; path: string }
   | { kind: "error"; message: string };
 
 /**
- * Optional receipt photo. The picked image goes straight to the public Supabase "receipts" bucket;
- * its link travels with the form in a hidden `receiptUrl` field.
+ * Optional receipt photo. The picked image uploads, with the user's sign-in, into their own folder of the
+ * private "receipts" bucket; its path travels with the form in a hidden `receiptPath` field.
  */
 export function ReceiptField({ onBusyChange }: { onBusyChange: (busy: boolean) => void }) {
   const [status, setStatus] = useState<Status>({ kind: "empty" });
@@ -35,18 +26,16 @@ export function ReceiptField({ onBusyChange }: { onBusyChange: (busy: boolean) =
     setStatus({ kind: "uploading", preview });
     onBusyChange(true);
     try {
-      const supabase = createClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-        { auth: { persistSession: false } },
-      );
-      const path = `${crypto.randomUUID()}.${EXT[file.type]}`;
+      const supabase = createSupabaseBrowser();
+      const { data: auth } = await supabase.auth.getClaims();
+      const userId = auth?.claims.sub;
+      if (!userId) throw new Error("Not signed in");
+      const path = `${userId}/${crypto.randomUUID()}.${RECEIPT_EXT[file.type]}`;
       const { error } = await supabase.storage
         .from(RECEIPTS_BUCKET)
         .upload(path, file, { contentType: file.type, cacheControl: "31536000" });
       if (error) throw error;
-      const url = supabase.storage.from(RECEIPTS_BUCKET).getPublicUrl(path).data.publicUrl;
-      setStatus({ kind: "attached", preview, url });
+      setStatus({ kind: "attached", preview, path });
     } catch {
       setStatus({ kind: "error", message: "Sorry, the photo couldn't be uploaded. Please try again." });
     } finally {
@@ -73,7 +62,7 @@ export function ReceiptField({ onBusyChange }: { onBusyChange: (busy: boolean) =
           className="block w-full min-w-0 text-xs text-stone-700 file:mr-2 file:rounded-md file:border-0 file:bg-caramel-100 file:px-2.5 file:py-2 file:text-xs file:font-semibold file:text-caramel-900 hover:file:bg-caramel-200 dark:text-stone-300"
         />
       </div>
-      <input type="hidden" name="receiptUrl" value={status.kind === "attached" ? status.url : ""} />
+      <input type="hidden" name="receiptPath" value={status.kind === "attached" ? status.path : ""} />
       <p
         id="receipt-status"
         aria-live="polite"

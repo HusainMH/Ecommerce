@@ -1,4 +1,5 @@
 import { CATEGORIES, type Category } from "./budget";
+import { createSupabaseBrowser } from "./supabase/client";
 
 /**
  * Asks our Supabase edge function ("categorize") for the most likely category.
@@ -10,9 +11,13 @@ export async function suggestCategory(description: string): Promise<Category | n
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!base || !key || !description.trim()) return null;
   try {
+    // The function only answers signed-in users, so send this user's sign-in token.
+    const { data } = await createSupabaseBrowser().auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) return null;
     const res = await fetch(`${base}/functions/v1/categorize`, {
       method: "POST",
-      headers: { apikey: key, "Content-Type": "application/json" },
+      headers: { apikey: key, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ description }),
       signal: AbortSignal.timeout(20000),
     });

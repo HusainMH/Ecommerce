@@ -4,6 +4,8 @@ import Image from "next/image";
 import type { AdView } from "@/lib/ads";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { RECEIPTS_BUCKET, RECEIPT_LINK_SECONDS } from "@/lib/receipts";
+import { createSupabaseServer } from "@/lib/supabase/server";
 import {
   CATEGORIES,
   dayLabel,
@@ -57,6 +59,19 @@ export async function BudgetContent({ searchParams }: { searchParams: SearchPara
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
     }),
   ]);
+
+  // Receipt photos are private: make short-lived signed links, using the user's own sign-in.
+  const receiptPaths = expenses.flatMap((e) => (e.receiptPath ? [e.receiptPath] : []));
+  const receiptLinks = new Map<string, string>();
+  if (receiptPaths.length) {
+    const supabase = await createSupabaseServer();
+    const { data } = await supabase.storage
+      .from(RECEIPTS_BUCKET)
+      .createSignedUrls(receiptPaths, RECEIPT_LINK_SECONDS);
+    for (const link of data ?? []) {
+      if (link.path && link.signedUrl) receiptLinks.set(link.path, link.signedUrl);
+    }
+  }
 
   const ads: AdView[] = adRows.map((a) => ({
     id: a.id,
@@ -206,25 +221,29 @@ export async function BudgetContent({ searchParams }: { searchParams: SearchPara
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-200 dark:divide-stone-800">
-                  {expenses.map((e) => (
+                  {expenses.map((e) => {
+                    const receipt = e.receiptPath ? receiptLinks.get(e.receiptPath) : undefined;
+                    return (
                     <tr key={e.id} className="text-stone-800 dark:text-stone-200">
                       <td className="whitespace-nowrap px-4 py-2 text-stone-600 dark:text-stone-400">{dayLabel(e.spentOn)}</td>
                       <td className="whitespace-nowrap px-4 py-2">{e.category}</td>
                       <td className="px-4 py-2 text-stone-600 dark:text-stone-400">
                         <div className="flex items-center gap-2">
-                          {e.receiptUrl && (
+                          {receipt && (
                             <a
-                              href={e.receiptUrl}
+                              href={receipt}
                               target="_blank"
                               rel="noopener noreferrer"
                               aria-label={`Open receipt photo${e.note ? ` for ${e.note}` : ""}`}
                               className="shrink-0"
                             >
+                              {/* unoptimized: private photos load straight from Supabase, never cached by the image optimizer */}
                               <Image
-                                src={e.receiptUrl}
+                                src={receipt}
                                 alt=""
                                 width={36}
                                 height={36}
+                                unoptimized
                                 className="h-9 w-9 rounded-md object-cover ring-1 ring-stone-300 dark:ring-stone-700"
                               />
                             </a>
@@ -245,7 +264,8 @@ export async function BudgetContent({ searchParams }: { searchParams: SearchPara
                         </form>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

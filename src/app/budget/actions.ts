@@ -5,7 +5,8 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { CATEGORIES, expenseInput } from "@/lib/budget";
 import { requireUser } from "@/lib/auth";
-import { receiptUrlPrefix } from "@/lib/receipts";
+import { RECEIPTS_BUCKET, isOwnReceiptPath } from "@/lib/receipts";
+import { createSupabaseServer } from "@/lib/supabase/server";
 
 export type ExpenseFormState = {
   ok: boolean;
@@ -29,12 +30,10 @@ export async function addExpense(
     return { ok: false, errors: z.flattenError(parsed.error).fieldErrors };
   }
 
-  // Optional receipt: must be a link into our own public receipts bucket.
-  const receiptRaw = String(formData.get("receiptUrl") ?? "").trim();
-  const prefix = receiptUrlPrefix();
-  const validReceipt = receiptRaw.startsWith(prefix) && /^[\w.-]+$/.test(receiptRaw.slice(prefix.length));
-  if (receiptRaw && !validReceipt) {
-    return { ok: false, errors: { receipt: ["That receipt link isn't valid. Please upload the photo again."] } };
+  // Optional receipt: must be a file in this user's own folder of the private receipts bucket.
+  const receiptRaw = String(formData.get("receiptPath") ?? "").trim();
+  if (receiptRaw && !isOwnReceiptPath(receiptRaw, user.id)) {
+    return { ok: false, errors: { receipt: ["That receipt photo isn't valid. Please upload it again."] } };
   }
 
   const { amount, category, note, spentOn } = parsed.data;
@@ -44,7 +43,7 @@ export async function addExpense(
       amountCents: Math.round(amount * 100),
       category,
       note,
-      receiptUrl: receiptRaw || null,
+      receiptPath: receiptRaw || null,
       spentOn: new Date(`${spentOn}T00:00:00.000Z`),
     },
   });
@@ -94,6 +93,13 @@ export async function saveBudgetTargets(
 export async function deleteExpense(id: string) {
   const user = await requireUser();
   // Only deletes the expense if it belongs to the signed-in user.
-  await db.expense.deleteMany({ where: { id, userId: user.id } });
+  const expense = await db.expense.findFirst({ where: { id, userId: user.id }, select: { receiptPath: true } });
+  if (!expense) return;
+  await db.expense.delete({ where: { id } });
+  // Remove its receipt photo too, with the user's own sign-in (they may only delete their own files).
+  if (expense.receiptPath) {
+    const supabase = await createSupabaseServer();
+    await supabase.storage.from(RECEIPTS_BUCKET).remove([expense.receiptPath]);
+  }
   refresh();
 }

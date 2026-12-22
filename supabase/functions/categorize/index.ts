@@ -2,6 +2,7 @@
 // The OpenRouter key is read from the Supabase secret OPENROUTER_API_KEY; it never reaches the browser.
 //
 // POST { "description": "Uber to the airport" }  ->  { "category": "Transport" }
+// Needs the publishable key (apikey header) and a signed-in user's token (Authorization: Bearer ...).
 
 const CATEGORIES = ["Food", "Transport", "Bills", "Entertainment", "Health", "Shopping", "Other"] as const;
 
@@ -59,11 +60,30 @@ function hasProjectKey(req: Request): boolean {
   }
 }
 
+/** Only signed-in users: Supabase Auth checks the user's access token from the Authorization header. */
+async function isSignedIn(req: Request): Promise<boolean> {
+  const auth = req.headers.get("authorization") ?? "";
+  const apikey = req.headers.get("apikey") ?? "";
+  if (!/^Bearer\s+\S+\.\S+\.\S+$/.test(auth)) return false; // a user token, not a bare key
+  try {
+    const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/user`, {
+      headers: { apikey, Authorization: auth },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return false;
+    const user = await res.json();
+    return typeof user?.id === "string" && user?.role === "authenticated";
+  } catch {
+    return false;
+  }
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
   if (req.method !== "POST") return json({ error: "Use POST" }, 405, origin);
   if (!hasProjectKey(req)) return json({ error: "Missing or wrong apikey" }, 401, origin);
+  if (!(await isSignedIn(req))) return json({ error: "Please sign in" }, 401, origin);
 
   let description = "";
   try {

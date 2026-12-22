@@ -27,8 +27,8 @@ model Expense {
   amountCents Int
   category    String
   note        String?
-  /// Public link to an optional receipt photo in the Supabase "receipts" bucket.
-  receiptUrl  String?
+  /// Path of an optional receipt photo in the private Supabase "receipts" bucket: "<userId>/<uuid>.<ext>".
+  receiptPath String?
   spentOn     DateTime
   createdAt   DateTime @default(now())
 

@@ -37,7 +37,7 @@ website's server connects as the database owner through Prisma and filters by th
 
 | Table | What it holds | Notes |
 |---|---|---|
-| `Expense` | One spending entry: amount (cents), category, note, date | **`userId`**: the owner's account id (`auth.users.id`). **`receiptUrl`** (optional): public link to a receipt photo. |
+| `Expense` | One spending entry: amount (cents), category, note, date | **`userId`**: the owner's account id (`auth.users.id`). **`receiptPath`** (optional): where its receipt photo is in the private `receipts` bucket, `<userId>/<uuid>.jpg`. |
 | `BudgetTarget` | Ideal monthly budget per category, per user | Key is (`userId`, `category`), so each user has their own targets. |
 | `Offer` | Deals for the discount finder | Sample data from made-up shops (`isSample = true`) |
 | `Ad` | Sponsored slideshow items: headline, image/video link, hidden click-through link, order, active | |
@@ -60,15 +60,21 @@ got 0 rows from both tables.
 
 | Bucket | Public to view | Accepts | Max size | Who can add | Who can delete |
 |---|---|---|---|---|---|
-| `receipts` | Yes | Images only (JPG, PNG, WebP, GIF, AVIF, HEIC) | 5 MB | **Anyone**, from the expense form | Nobody from the website |
+| `receipts` | **No** (private) | Images only (JPG, PNG, WebP, GIF, AVIF, HEIC) | 5 MB | Signed-in users, only into their own folder | The owner, by deleting the expense |
 | `ads` | Yes | Images and videos (MP4, WebM, MOV) | 50 MB | Only the owner, from the local `/budget/ads` page (secret key) | Only the owner, same page |
 
-- Receipt flow: pick a photo in **Add an expense**, it uploads straight to `receipts`, and its
-  public link is saved in `Expense.receiptUrl`. The list shows a thumbnail that opens the photo.
+- Receipt flow: pick a photo in **Add an expense**. It uploads with your sign-in to
+  `receipts/<your user id>/<random id>.jpg`, and that path is saved in `Expense.receiptPath`
+  (the server checks the path is in your own folder).
+- Showing photos: the budget page asks Supabase for **signed links that work for 1 hour**, only
+  for your own photos. Thumbnails load straight from Supabase, not through Vercel's image cache.
+- Deleting an expense also deletes its photo.
 - The form refuses anything that isn't an image under 5 MB with a friendly message, and the bucket
   enforces the same limits, so a direct upload is refused too.
-- Storage policy: one INSERT policy, "Anyone can upload receipt images" (`bucket_id = 'receipts'`).
-  No UPDATE or DELETE policy, so nobody can change or remove files through the public key.
+- Storage policies (migration `4_private_receipts`), all for signed-in users and only where the
+  first folder of the file's path is their own user id: "Users upload receipts to their own
+  folder" (INSERT), "Users view their own receipts" (SELECT), "Users delete their own receipts"
+  (DELETE). No UPDATE policy. Visitors who aren't signed in can't upload, list or open anything.
 
 ## Edge Function: `categorize`
 
@@ -76,7 +82,9 @@ Source: [`supabase/functions/categorize/index.ts`](supabase/functions/categorize
 Address: `https://<project-ref>.supabase.co/functions/v1/categorize`
 
 - **Receives:** `POST { "description": "Uber to the airport" }` with the project's publishable
-  key in the `apikey` header.
+  key in the `apikey` header **and the signed-in user's token** in `Authorization: Bearer ...`.
+  The function asks Supabase Auth whether that token belongs to a signed-in user; if not, it
+  answers 401 "Please sign in" without calling the AI.
 - **Returns:** `{ "category": "Transport" }`, one of the seven categories above.
 - **Model:** free OpenRouter models, tried in order until one answers with a real category:
   `nvidia/nemotron-3.5-lightning:free`, then `z-ai/glm-5.3:free`, `google/gemma-4-31b-it:free`,
@@ -95,10 +103,8 @@ Address: `https://<project-ref>.supabase.co/functions/v1/categorize`
 ## What's open for now
 
 - **Anyone can create an account** (no email confirmation for now, see Sign-in above).
-- **Receipt photos are still public**: anyone can upload to the `receipts` bucket, and anyone
-  with a photo's link can see it. Making them private per user is the next step (Phase 2).
-- **Anyone with the publishable key can call `categorize`**, signed in or not. The key is public by design, so this
-  could use up the free OpenRouter quota; the function only accepts short descriptions.
+- **Any signed-in user can call `categorize`** as often as they like (no per-user limit yet), so
+  one account could use up the free OpenRouter quota. Descriptions are cut to 200 characters.
 - Ads can only be managed from the owner's computer; the live site only shows them.
 
 ## Keys and where they live

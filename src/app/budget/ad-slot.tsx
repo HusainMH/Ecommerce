@@ -13,6 +13,9 @@ export function AdSlot({ ads, offers }: { ads: AdView[]; offers: OfferView[] }) 
       <div className="mb-3 flex items-center justify-between">
         <h3 className="font-serif text-base font-semibold text-stone-900 dark:text-stone-100">Offers for you</h3>
         <div className="flex items-center gap-2">
+          <Link href="/advertise" className="text-xs font-medium text-caramel-700 hover:underline dark:text-caramel-300">
+            Advertise
+          </Link>
           {adsAdminEnabled && (
             <Link href="/budget/ads" className="text-xs font-medium text-caramel-700 hover:underline dark:text-caramel-300">
               Manage ads
@@ -31,10 +34,13 @@ export function AdSlot({ ads, offers }: { ads: AdView[]; offers: OfferView[] }) 
           {offers.map((o) => (
             <OfferCard key={o.id} offer={o} compact />
           ))}
-          <div className="flex h-24 flex-col items-center justify-center rounded-xl border-2 border-dashed border-caramel-300 text-center dark:border-caramel-700/60">
+          <Link
+            href="/advertise"
+            className="flex h-24 flex-col items-center justify-center rounded-xl border-2 border-dashed border-caramel-300 text-center hover:bg-caramel-100/60 dark:border-caramel-700/60 dark:hover:bg-caramel-900/20"
+          >
             <p className="text-sm font-semibold text-caramel-900 dark:text-caramel-200">Your ad here</p>
             <p className="text-xs text-caramel-800/80 dark:text-caramel-200/70">Images or videos, shown as a slideshow</p>
-          </div>
+          </Link>
         </div>
       )}
     </section>

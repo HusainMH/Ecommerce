@@ -115,3 +115,14 @@ Address: `https://<project-ref>.supabase.co/functions/v1/categorize`
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `.env`, Vercel env vars | Public (sent to the browser) |
 | `SUPABASE_SECRET_KEY` | `.env` on the owner's computer only | Secret, never in Vercel |
 | `OPENROUTER_API_KEY` | Supabase → Edge Functions → Secrets only | Secret, never in code, `.env` or Vercel |
+
+## Payments (Tap)
+
+Advertisers pay for ad slots through Tap Payments. Everything about it, including the flow, the state machine, the failure handling and the test results, is in [PAYMENTS.md](PAYMENTS.md). In short:
+
+- `AdPlan`: the price list (fils, 1 KWD = 1000 fils). Anyone can read it.
+- `Ad.paymentStatus`: `pending -> awaiting_payment -> paid | failed | expired`. Only the payment edge functions (`service_role`) can change it; a trigger refuses everyone else.
+- `Payment`: one row per checkout attempt, with Tap's charge id.
+- `PaymentStatusLog`: the audit log of every status change.
+- Edge functions: `initiate-payment`, `payment-webhook`, `expire-payments` (run hourly by `pg_cron`).
+- Secret: `TAP_SECRET_KEY` in Supabase Edge Function Secrets only.

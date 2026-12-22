@@ -56,8 +56,85 @@ model Ad {
   active    Boolean  @default(true)
   sortOrder Int      @default(0)
   createdAt DateTime @default(now())
+  /// Advertiser who submitted it (auth.users.id). Empty for ads the owner added.
+  ownerId   String?   @db.Uuid
+  /// Review lifecycle: unpaid -> in_review (after payment) -> live | rejected. Owner-added ads start as live.
+  status    String    @default("live")
+  /// Company name the advertiser entered.
+  company   String?
+  /// The plan (price list row) the advertiser booked.
+  planId    String?
+  plan      AdPlan?   @relation(fields: [planId], references: [id], onDelete: SetNull)
+  /// Days the ad runs once approved (copied from the plan).
+  planDays  Int?
+  /// Payment state machine: pending -> awaiting_payment -> paid | failed | expired.
+  /// Locked: only the payment edge functions (service role) can change it (database trigger).
+  paymentStatus    String    @default("pending")
+  /// When the current payment attempt started (used to expire abandoned checkouts).
+  paymentStartedAt DateTime?
+  startsAt  DateTime?
+  /// After this the ad stops showing. Empty = no end (owner-added ads).
+  endsAt    DateTime?
+  payments  Payment[]
 
   @@index([active, sortOrder])
+  @@index([ownerId])
+  @@index([paymentStatus])
+}
+
+/// What advertisers can book, and its price. The payment function reads the price from here, never from the browser.
+model AdPlan {
+  id        String  @id
+  label     String
+  days      Int
+  /// Price in fils (1 KWD = 1000 fils).
+  priceFils Int
+  active    Boolean @default(true)
+  sortOrder Int     @default(0)
+  ads       Ad[]
+}
+
+/// Audit log: every change of Ad.paymentStatus, written by a database trigger.
+model PaymentStatusLog {
+  id         BigInt   @id @default(autoincrement())
+  adId       String
+  fromStatus String?
+  toStatus   String
+  /// Database role that made the change (service_role = an edge function).
+  changedBy  String
+  createdAt  DateTime @default(now())
+
+  @@index([adId])
+}
+
+/// One Tap Payments charge for an ad.
+model Payment {
+  id          String   @id @default(cuid())
+  userId      String   @db.Uuid
+  adId        String?
+  ad          Ad?      @relation(fields: [adId], references: [id], onDelete: SetNull)
+  /// Amount in fils (1 KWD = 1000 fils).
+  amountFils  Int
+  currency    String   @default("KWD")
+  /// Tap charge id ("chg_..."), set once the charge is created.
+  tapChargeId String?  @unique
+  /// Tap charge status: INITIATED, CAPTURED, FAILED, DECLINED, CANCELLED, ABANDONED...
+  status      String   @default("INITIATED")
+  /// Tap's hosted payment page for this charge (reused if the Pay button is pressed again).
+  tapUrl      String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@index([adId])
+}
+
+/// Per-user role. No row = normal user.
+model Profile {
+  userId    String   @id @db.Uuid
+  /// "user" or "admin"
+  role      String   @default("user")
+  createdAt DateTime @default(now())
 }
 
 /// A deal shown in the discount finder and the sponsored slot.

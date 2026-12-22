@@ -55,7 +55,8 @@ export async function BudgetContent({ searchParams }: { searchParams: SearchPara
       orderBy: { createdAt: "asc" },
     }),
     db.ad.findMany({
-      where: { active: true },
+      // Live ads only; paid ads stop showing when their time runs out.
+      where: { active: true, status: "live", OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
     }),
   ]);

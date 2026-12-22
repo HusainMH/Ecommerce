@@ -28,7 +28,9 @@ export async function proxy(request: NextRequest) {
   const signedIn = Boolean(data?.claims?.sub);
 
   const { pathname, search } = request.nextUrl;
-  if (!signedIn && pathname.startsWith("/budget") && !pathname.startsWith("/budget/ads")) {
+  const needsSignIn =
+    (pathname.startsWith("/budget") && !pathname.startsWith("/budget/ads")) || pathname.startsWith("/advertise");
+  if (!signedIn && needsSignIn) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = `?next=${encodeURIComponent(pathname + search)}`;

@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { db } from "./db";
 import { createSupabaseServer } from "./supabase/server";
 
 export type CurrentUser = { id: string; email: string | null };
@@ -15,6 +16,12 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const claims = data?.claims;
   if (error || !claims?.sub) return null;
   return { id: claims.sub, email: typeof claims.email === "string" ? claims.email : null };
+});
+
+/** True if this user has the admin role (set in the Profile table; nobody can give it to themselves). */
+export const isAdmin = cache(async (userId: string): Promise<boolean> => {
+  const profile = await db.profile.findUnique({ where: { userId }, select: { role: true } });
+  return profile?.role === "admin";
 });
 
 /** The signed-in user; sends visitors who aren't signed in to the sign-in page. */
